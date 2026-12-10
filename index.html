@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unitree G1 Box Climbing — Progress Update</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 2h14l7 7v21a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z' fill='%23ffffff' stroke='%2394a3b8' stroke-width='1.5'/%3E%3Cpath d='M20 2v7h7' fill='%23e2e8f0' stroke='%2394a3b8' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='2' y='15' width='23' height='11' rx='2' fill='%23dc2626'/%3E%3Ctext x='13.5' y='23' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='8.5' font-weight='bold' fill='%23ffffff'%3EPDF%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Top progress indicator -->
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- Presentation deck -->
+  <main class="deck-stage" id="deckStage">
+
+    <!-- SLIDE 1: Topic & End-to-End Pipeline -->
+    <section class="slide active" data-title="1. Project topic and pipeline">
+      <header class="slide-header">
+        <div>
+          <div class="slide-kicker">Humanoid robotics · Progress update</div>
+          <h1 class="slide-title">Teaching a Unitree G1 to climb a box from monocular video</h1>
+          <p class="slide-subtitle">From smartphone footage to ZMP-repaired retargeting, PPO tracking, and MuJoCo sim-to-sim verification</p>
+        </div>
+        <span class="slide-timing">1.0 min</span>
+      </header>
+
+      <div class="slide-body">
+        <div class="split-main">
+          <div class="col-flow">
+            <p class="lead-copy">
+              The objective is to train a <strong>29-DoF Unitree G1</strong> humanoid to climb onto a box from a single <strong>monocular smartphone video</strong>, bridging kinematic retargeting, dynamic contact repair, reinforcement learning, and CPU MuJoCo transfer.
+            </p>
+
+            <div class="track-panel">
+              <div class="section-label">End-to-end pipeline implemented</div>
+              <div class="track-grid">
+                <div class="track-node">
+                  <div class="track-index">01</div>
+                  <div class="track-name">Smartphone video</div>
+                  <div class="track-meta">1080p, 30 fps, static tripod</div>
+                </div>
+                <div class="track-node">
+                  <div class="track-index">02</div>
+                  <div class="track-name">GVHMR (SMPL-X)</div>
+                  <div class="track-meta">World-grounded pose on T4</div>
+                </div>
+                <div class="track-node">
+                  <div class="track-index">03</div>
+                  <div class="track-name">GMR (29 DoF)</div>
+                  <div class="track-meta">Unitree G1 kinematic mapping</div>
+                </div>
+                <div class="track-node">
+                  <div class="track-index">04</div>
+                  <div class="track-name">Ankle and ZMP IK</div>
+                  <div class="track-meta">Flat soles and weight transfer</div>
+                </div>
+                <div class="track-node">
+                  <div class="track-index">05</div>
+                  <div class="track-name">PPO Climb V6 and Walk V2</div>
+                  <div class="track-meta">92.2M + 184.3M steps on T4×2</div>
+                </div>
+                <div class="track-node">
+                  <div class="track-index">06</div>
+                  <div class="track-name">MuJoCo FSM and Sim-to-Sim</div>
+                  <div class="track-meta">Walk → Align → Climb (14.4 s)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-strip">
+              <div class="stat-cell">
+                <div class="stat-value">28.5 cm</div>
+                <div class="stat-label">Target box height climbed</div>
+              </div>
+              <div class="stat-cell is-accent">
+                <div class="stat-value">95% (19/20)</div>
+                <div class="stat-label">Stochastic climb sim-to-sim pass</div>
+              </div>
+              <div class="stat-cell">
+                <div class="stat-value">14.4 s · 0 falls</div>
+                <div class="stat-label">Walk → Align → Climb full chain</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="media-frame">
+            <div class="media-viewport portrait-viewport">
+              <video src="videos/front_video.mp4" controls muted loop playsinline preload="metadata"></video>
+            </div>
+            <div class="media-caption">
+              <span>Source footage (<code>front_video.mp4</code>)</span>
+              <span>1080×1920 · 30 fps</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: Data Pipeline & Physics-Aware Retargeting -->
+    <section class="slide" data-title="2. Data pipeline and retargeting">
+      <header class="slide-header">
+        <div>
+          <div class="slide-kicker">What has been done · Data and kinematics</div>
+          <h1 class="slide-title">From raw video to a physically feasible G1 reference</h1>
+          <p class="slide-subtitle">Resolving monocular ankle artifacts and ZMP imbalance before RL training (Week 06 Levels 1–4)</p>
+        </div>
+        <span class="slide-timing">1.0 min</span>
+      </header>
+
+      <div class="slide-body">
+        <div class="split-balanced">
+          <div class="col-flow col-centered">
+            <div class="phase-rail">
+              <div class="phase-item">
+                <div class="phase-head">
+                  <span class="phase-num">01</span>
+                  <span class="phase-title">Capture and monocular pose estimation</span>
+                </div>
+                <p class="phase-desc">Filmed on a static tripod (<code>front_video.mp4</code>, 5.3 s) to lock the ground plane, then extracted SMPL-X motion using GVHMR in static-camera mode (<code>-s</code>) on Kaggle GPU.</p>
+              </div>
+
+              <div class="phase-item">
+                <div class="phase-head">
+                  <span class="phase-num">02</span>
+                  <span class="phase-title">GMR retargeting and foot-flat cleanup</span>
+                </div>
+                <p class="phase-desc">Mapped to 29-DoF G1 via GMR. GVHMR introduced a ~45° upward pitch artifact on the left ankle during stance, repaired via 2-DoF ankle IK in <code>postprocess_foot_flat.py</code>.</p>
+              </div>
+
+              <div class="phase-item">
+                <div class="phase-head">
+                  <span class="phase-num">03</span>
+                  <span class="phase-title">50 Hz RL alignment</span>
+                </div>
+                <p class="phase-desc">Resampled from 30 to 50 Hz (SLERP and linear interpolation) in <code>prepare_rl_motion.py</code>, rotated +49.4° to climb along <code>+X</code>, and centered at origin.</p>
+              </div>
+
+              <div class="phase-item is-final">
+                <div class="phase-head">
+                  <span class="phase-num">04</span>
+                  <span class="phase-title">ZMP and contact repair (<code>fix_climb_physics.py</code>)</span>
+                </div>
+                <p class="phase-desc">Enforced exact sole heights (0.000 m floor, 0.285 m box top), raised edge clearance, and added a 0.72 s double-support CoM transfer phase (292 frames, 0.000 mm FK mismatch).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="media-stack">
+            <div class="media-frame">
+              <div class="media-viewport">
+                <video src="videos/front_video_3_incam_global_horiz.mp4" controls muted loop playsinline preload="metadata"></video>
+              </div>
+              <div class="media-caption">
+                <span>GVHMR SMPL-X output: ~45° left-ankle pitch artifact (<code>incam + global</code>)</span>
+                <span class="caption-status-warn">Raw GVHMR</span>
+              </div>
+            </div>
+
+            <div class="media-frame">
+              <div class="media-viewport">
+                <video src="videos/front_video_g1_clean_with_box.mp4" controls muted loop playsinline preload="metadata"></video>
+              </div>
+              <div class="media-caption">
+                <span>Cleaned G1 reference after <code>postprocess_foot_flat.py</code> + virtual box</span>
+                <span class="caption-status-pass">PASS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: Challenges & V1 -> V6 Debugging -->
+    <section class="slide" data-title="3. Challenges and V1–V6 debugging">
+      <header class="slide-header">
+        <div>
+          <div class="slide-kicker">Problems encountered · Debugging V1 to V6</div>
+          <h1 class="slide-title">Diagnosing six RL iterations to reach a clean climb</h1>
+          <p class="slide-subtitle">Isolating reference ZMP gaps, sampler collapse, and a hidden parallel-environment bug</p>
+        </div>
+        <span class="slide-timing">1.5 min</span>
+      </header>
+
+      <div class="slide-body">
+        <div class="split-balanced">
+          <div class="col-flow">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Key change</th>
+                  <th>Box in train</th>
+                  <th class="num-col">Mean ep_len</th>
+                  <th>Eval outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>V1</td>
+                  <td>Baseline (<code>adaptive</code>)</td>
+                  <td><span class="status-fail">Missing (static)</span></td>
+                  <td class="num-col">12.9</td>
+                  <td>Fell at 0.78 s (box ejection)</td>
+                </tr>
+                <tr>
+                  <td>V2</td>
+                  <td>Box lowered + <code>uniform</code></td>
+                  <td><span class="status-fail">Missing (static)</span></td>
+                  <td class="num-col">65.5</td>
+                  <td>Clipped front edge at 3.46 s</td>
+                </tr>
+                <tr>
+                  <td>V3</td>
+                  <td><code>adaptive</code> retry</td>
+                  <td><span class="status-fail">Missing (static)</span></td>
+                  <td class="num-col">13.6</td>
+                  <td>Collapsed (80.4% on last bin)</td>
+                </tr>
+                <tr>
+                  <td>V4</td>
+                  <td><code>uniform</code>, 3k iters</td>
+                  <td><span class="status-fail">Missing (static)</span></td>
+                  <td class="num-col">57.0</td>
+                  <td>Blocked at 3.46 s (ZMP gap)</td>
+                </tr>
+                <tr>
+                  <td>V5</td>
+                  <td><code>physics_v5</code> + term 0.45 m</td>
+                  <td><span class="status-fail">Missing (static)</span></td>
+                  <td class="num-col">489.1</td>
+                  <td>Reward hacking on flat ground</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>V6</td>
+                  <td>Per-env <code>mocap</code> box, <code>uniform</code>, term 0.25/0.22 m</td>
+                  <td><span class="status-pass">Present</span></td>
+                  <td class="num-col">446.2</td>
+                  <td>Full climb and hold (292 frames)</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="notes-block">
+              <div class="section-label">Three root causes identified and resolved</div>
+              <ul class="clean-list">
+                <li><strong>Missing box in parallel training (V1–V5):</strong> A static box sat only at global origin while 1,536 robots trained on <code>env_origins</code>. Fixed via <code>box_body.mocap = True</code> and per-env pose updates.</li>
+                <li><strong>Reward hacking (V5):</strong> Termination threshold 0.45 m exceeded the 0.285 m box height, letting the robot stand safely on the floor. Restored strict bounds (0.25 / 0.22 m) and <code>global_root_pos = 2.0</code>.</li>
+                <li><strong>Sampler and ZMP collapse (V1–V4):</strong> Kept <code>uniform</code> sampling (V4–V6) and repaired CoM weight transfer in <code>fix_climb_physics.py</code>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="media-frame">
+            <div class="media-viewport">
+              <video src="videos/v5_eval_final_wide.mp4" controls muted loop playsinline preload="metadata"></video>
+            </div>
+            <div class="media-caption">
+              <span>V5 failure mode: reward hacking on flat ground (0.45 m threshold)</span>
+              <span class="caption-status-warn">V5</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: V6 Main Result & Sim-to-Sim Demo -->
+    <section class="slide" data-title="4. V6 result and sim-to-sim demo">
+      <header class="slide-header">
+        <div>
+          <div class="slide-kicker">Current results · V6 evaluation</div>
+          <h1 class="slide-title">V6 policy: full box climb and stock MuJoCo sim-to-sim</h1>
+          <p class="slide-subtitle">Trained in <code>unitree_rl_mjlab</code> (2,500 iters × 1,536 parallel robots × 24 steps = 92.2M steps, 53 min on 2× T4) · Verified in CPU MuJoCo 3.13</p>
+        </div>
+        <span class="slide-timing">1.5 min</span>
+      </header>
+
+      <div class="slide-body">
+        <div class="split-video-first">
+          <div class="media-frame">
+            <div class="media-viewport">
+              <video src="videos/sim2sim_nominal_ghost.mp4" controls muted loop playsinline preload="metadata"></video>
+            </div>
+            <div class="media-caption">
+              <span>CPU MuJoCo 3.13 sim-to-sim (robot and orange reference ghost, 50 Hz)</span>
+              <span class="caption-status-pass">PASS · 1.0 s hold</span>
+            </div>
+          </div>
+
+          <div class="col-flow">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Test configuration</th>
+                  <th>Climb + 1 s hold</th>
+                  <th class="num-col">14-body err</th>
+                  <th class="num-col">Peak |τ|/τ_max</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-highlight">
+                  <td>Nominal (<code>dt=5 ms</code>, <code>μ=0.6</code>)</td>
+                  <td><span class="status-pass">PASS (2.79° tilt)</span></td>
+                  <td class="num-col">4.09 cm</td>
+                  <td class="num-col">76.2%</td>
+                </tr>
+                <tr>
+                  <td>Stock MuJoCo μ (<code>μ=1.0</code>)</td>
+                  <td><span class="status-pass">PASS</span></td>
+                  <td class="num-col">4.35 cm</td>
+                  <td class="num-col">70.7%</td>
+                </tr>
+                <tr>
+                  <td>Stock MuJoCo dt (<code>dt=2 ms</code>, 500 Hz)</td>
+                  <td><span class="status-pass">PASS</span></td>
+                  <td class="num-col">4.12 cm</td>
+                  <td class="num-col">72.7%</td>
+                </tr>
+                <tr>
+                  <td>20 stochastic trials (noise + init)</td>
+                  <td><span class="status-pass">19 / 20 (95.0%)</span></td>
+                  <td class="num-col">8.29 cm</td>
+                  <td class="num-col">100.0% max</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="effort-panel">
+              <div class="effort-header">
+                <div class="section-label section-label-inline">Nominal peak torque by joint group</div>
+                <span class="effort-sub">0.0% saturation</span>
+              </div>
+              <div class="bar-list">
+                <div class="bar-row is-peak">
+                  <span class="bar-label">hip_pitch</span>
+                  <div class="bar-track"><div class="bar-fill bar-fill-76"></div></div>
+                  <span class="bar-value">76.2% · 67.0 N·m</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">arms</span>
+                  <div class="bar-track"><div class="bar-fill bar-fill-63"></div></div>
+                  <span class="bar-value">63.1% · 4.8 N·m</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">waist</span>
+                  <div class="bar-track"><div class="bar-fill bar-fill-60"></div></div>
+                  <span class="bar-value">59.7% · 29.8 N·m</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">ankle_pitch</span>
+                  <div class="bar-track"><div class="bar-fill bar-fill-55"></div></div>
+                  <span class="bar-value">55.3% · 27.7 N·m</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">knee</span>
+                  <div class="bar-track"><div class="bar-fill bar-fill-40"></div></div>
+                  <span class="bar-value">40.4% · 56.1 N·m</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">hip_yaw</span>
+                  <div class="bar-track"><div class="bar-fill bar-fill-39"></div></div>
+                  <span class="bar-value">39.6% · 34.8 N·m</span>
+                </div>
+              </div>
+              <div class="accuracy-foot">
+                Ankles settle at z = 0.3201 / 0.3206 m (0.2852 m box + 0.035 m sole); torso anchor error 3.41 cm / 3.47°.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: Tracking, Torques & Robustness Analysis -->
+    <section class="slide" data-title="5. Tracking, torques, and robustness">
+      <header class="slide-header">
+        <div>
+          <div class="slide-kicker">Quantitative evaluation · Failure diagnosis</div>
+          <h1 class="slide-title">Robustness sweeps and latency limits (Week 07 Slide 28)</h1>
+          <p class="slide-subtitle">Strong tolerance to friction and box misalignment; sharp phase-margin drop at 30 ms action delay</p>
+        </div>
+        <span class="slide-timing">1.5 min</span>
+      </header>
+
+      <div class="slide-body">
+        <div class="slide5-layout">
+          <div class="plots-row">
+            <div class="media-frame is-plot">
+              <div class="media-viewport">
+                <img src="images/tracking_and_torques.png" alt="Tracking errors and joint torque ratios" data-caption="Tracking errors and per-joint torque ratios (click anywhere to close)">
+              </div>
+              <div class="media-caption">
+                <span>Tracking errors and joint torque ratios (click to zoom)</span>
+              </div>
+            </div>
+            <div class="media-frame is-plot">
+              <div class="media-viewport">
+                <img src="images/robustness_sweeps.png" alt="Robustness sweeps across friction, delay, box offsets, and pushes" data-caption="Robustness sweeps across friction, delay, box offsets, and top push (click anywhere to close)">
+              </div>
+              <div class="media-caption">
+                <span>Friction, delay, box ΔX/ΔZ, and push sweeps (click to zoom)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-analysis-row">
+            <div class="diagnosis-split">
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>Sweep parameter</th>
+                    <th>Tested range</th>
+                    <th class="num-col">Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Floor/box friction μ</td>
+                    <td>0.2 to 1.2</td>
+                    <td class="num-col"><span class="status-pass">7 / 7 PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>Longitudinal offset ΔX</td>
+                    <td>−4 to +4 cm</td>
+                    <td class="num-col"><span class="status-pass">9 / 9 PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>Box height ΔZ</td>
+                    <td>−3 to +3 cm</td>
+                    <td class="num-col"><span class="status-pass">7 / 7 PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td>Lateral push on top</td>
+                    <td>150 N vs 200 N</td>
+                    <td class="num-col"><span class="status-pass">150 N</span> / <span class="status-fail">200 N</span></td>
+                  </tr>
+                  <tr>
+                    <td>Action delay</td>
+                    <td>0–20 ms vs ≥30 ms</td>
+                    <td class="num-col"><span class="status-pass">≤20 ms</span> / <span class="status-fail">≥30 ms</span></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="col-flow col-compact">
+                <div class="section-label section-label-inline">Diagnosis (Week 07 Slide 28–29)</div>
+                <ul class="clean-list">
+                  <li><strong>Delay ≥30 ms (0/5):</strong> Trained with <code>delay_lag = 0</code>; delayed ankle reaction loses phase margin at contact.</li>
+                  <li><strong>200 N push and 1/20 stochastic:</strong> Pushes disabled in training (<code>DISABLE_RANDOM_PUSHES = True</code>); sensitive at weight transfer.</li>
+                  <li><strong>Sim-to-real gap:</strong> V6 reads <code>has_state_estimation = True</code> (<code>motion_anchor_pos_b</code>, <code>base_lin_vel</code>).</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="media-frame">
+              <div class="media-viewport">
+                <video src="videos/sim2sim_failure_ghost.mp4" controls muted loop playsinline preload="metadata"></video>
+              </div>
+              <div class="media-caption">
+                <span>Failure case: 30 ms action delay</span>
+                <span class="caption-status-fail">FAIL</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: Milestone 1 Complete — Walk V2 + Hierarchical Chaining -->
+    <section class="slide" data-title="6. Milestone 1: Walk V2 and FSM chaining">
+      <header class="slide-header">
+        <div>
+          <div class="slide-kicker">Milestone 1 complete · Hierarchical chaining</div>
+          <h1 class="slide-title">Autonomous walk, alignment, and box climb in MuJoCo</h1>
+          <p class="slide-subtitle">Omnidirectional <code>Unitree-G1-Flat</code> policy (Walk V2) chained to Climb V6 via a 50 Hz finite-state machine</p>
+        </div>
+        <span class="slide-timing">1.5 min</span>
+      </header>
+
+      <div class="slide-body">
+        <div class="split-video-first">
+          <div class="media-frame">
+            <div class="media-viewport">
+              <video src="videos/jalon1_walk_and_climb_ghost.mp4" controls muted loop playsinline preload="metadata"></video>
+            </div>
+            <div class="media-caption">
+              <span>CPU MuJoCo M1 chain: box at x = 2.50 m, 37.3° yaw approach (<code>run_course_sim.py</code>)</span>
+              <span class="caption-status-pass">PASS · 14.42 s</span>
+            </div>
+          </div>
+
+          <div class="col-flow">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Walk run</th>
+                  <th>Key config</th>
+                  <th class="num-col">Reward</th>
+                  <th class="num-col">Track lin</th>
+                  <th>Outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Walk V1 (2k)</td>
+                  <td><code>track=1.0</code>, <code>heading=True</code></td>
+                  <td class="num-col">+13.09</td>
+                  <td class="num-col">39%</td>
+                  <td>Marched in place (<code>err=1.36</code>)</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>Walk V2 (5k)</td>
+                  <td><code>track=2.5</code>, <code>stand=15%</code>, no heading</td>
+                  <td class="num-col">+47.74</td>
+                  <td class="num-col">78%</td>
+                  <td><span class="status-pass">Walk + strafe + stop</span></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="notes-block">
+              <div class="section-label">50 Hz FSM execution and interface fixes</div>
+              <ul class="clean-list">
+                <li><strong>WALK_TO_BOX (0.00–6.92 s):</strong> P-controller aligns pelvis to <code>±2.5 cm, ±3°</code> (reached <code>1.05 cm, −2.38 cm, 1.83°</code>). Enforced minimum command norm <code>0.16</code> so the <code>0.1 m/s</code> gait clock never stalls short.</li>
+                <li><strong>STABILIZE (6.92–7.58 s):</strong> Zero velocity command for <code>0.6 s</code> until <code>v_xy = 0.074 m/s</code> and both ankles rest at <code>0.0349 m</code>.</li>
+                <li><strong>CLIMB + HOLD (7.58–14.42 s):</strong> World-frame transform of V6 clip + <code>120 ms</code> (6-step) action cross-fade → peak torque <code>74.4%</code> (0% sat.), ankles <code>0.3201 / 0.3203 m</code>, tilt <code>2.87°</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: Next Steps & Plan Until Deadline -->
+    <section class="slide" data-title="7. Next steps and roadmap">
+      <header class="slide-header">
+        <div>
+          <div class="slide-kicker">Next steps · Plan until deadline</div>
+          <h1 class="slide-title">Scaling to descent and variable-height multi-box courses</h1>
+          <p class="slide-subtitle">Milestone 1 is complete; next milestones close the traversal loop and generalize box height</p>
+        </div>
+        <span class="slide-timing">1.0 min</span>
+      </header>
+
+      <div class="slide-body">
+        <div class="roadmap-layout">
+          <div class="active-milestone">
+            <div>
+              <div class="live-status">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span>M1 · Completed (Walk V2 + Climb V6 chained)</span>
+              </div>
+              <div class="milestone-heading milestone-heading-tight">Walk, align, stabilize, and climb verified at x = 2.50 m</div>
+              <p class="phase-desc">Shared <code>unitree_rl_mjlab</code> joint contract (<code>robot/</code> mapping + <code>phase</code> clock verified), 120 ms cross-fade, 74.4% peak torque, 0 falls across 14.42 s.</p>
+            </div>
+            <div class="status-pass">DONE · jalon1_report.json</div>
+          </div>
+
+          <div class="milestone-columns">
+            <div class="milestone-col">
+              <div>
+                <div class="milestone-tag">M2 · Next</div>
+                <div class="milestone-heading">Forward box descent skill</div>
+                <ul class="clean-list">
+                  <li>Capture or synthesize a forward descent clip (<code>descend_g1_50hz.npz</code>) with ZMP-valid IK and zero edge clipping.</li>
+                  <li>Train <code>policy_descend</code> on Kaggle T4×2 with the same per-env <code>mocap</code> box setup.</li>
+                  <li>Close the cycle: <code>Walk → Climb → Descend → Walk → Box 2</code>.</li>
+                </ul>
+              </div>
+              <div class="milestone-deliverable">Deliverable: Multi-box traversal loop</div>
+            </div>
+
+            <div class="milestone-col">
+              <div>
+                <div class="milestone-tag">M3 · Planned</div>
+                <div class="milestone-heading">Variable box heights (15–32 cm)</div>
+                <ul class="clean-list">
+                  <li>Parameterize <code>fix_climb_physics.py</code> across 5 heights (15, 20, 25, 28.5, 32 cm) for climb and descent.</li>
+                  <li>Buried <code>mocap</code> box trick: fixed <code>half_z = 0.25 m</code> with per-env <code>mocap_z = H_i − 0.25 m</code> plus ±1.5 cm jitter.</li>
+                  <li>Interpolate references at test time for unseen heights (18, 22, 31 cm).</li>
+                </ul>
+              </div>
+              <div class="milestone-deliverable">Deliverable: Success curve across heights</div>
+            </div>
+
+            <div class="milestone-col">
+              <div>
+                <div class="milestone-tag">M4 · Stretch and polish</div>
+                <div class="milestone-heading">Obstacle course and optional V7</div>
+                <ul class="clean-list">
+                  <li>Record full obstacle-course video across unseen heights (18 → 25 → 31 → 22 cm) with FSM state overlay.</li>
+                  <li>Optional Sim-to-Real V7: re-train with <code>has_state_estimation = False</code> and 0–20 ms delay randomization.</li>
+                  <li>Deliver final quantitative report and reproducible repository.</li>
+                </ul>
+              </div>
+              <div class="milestone-deliverable">Deliverable: Final report and video</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: Closing Thank You & Live Demo Loop -->
+    <section class="slide" data-title="8. Thank you and questions">
+      <div class="slide-body">
+        <div class="closing-split">
+          <div class="closing-panel">
+            <div>
+              <div class="slide-kicker">End of progress update</div>
+              <h1 class="closing-title">Thank you for your attention</h1>
+              <p class="lead-copy">Questions and feedback are welcome</p>
+            </div>
+
+            <div class="closing-meta">
+              <div class="closing-meta-row">
+                <span class="closing-meta-key">Platform</span>
+                <span class="closing-meta-val">Unitree G1 · 29 DoF</span>
+              </div>
+              <div class="closing-meta-row">
+                <span class="closing-meta-key">Climb V6 (28.5 cm)</span>
+                <span class="closing-meta-val">95% (19/20) sim-to-sim</span>
+              </div>
+              <div class="closing-meta-row">
+                <span class="closing-meta-key">M1 Walk → Align → Climb</span>
+                <span class="closing-meta-val">14.42 s · 0 falls</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="media-frame">
+            <div class="media-viewport">
+              <video src="videos/jalon1_walk_and_climb.mp4" controls muted loop playsinline preload="metadata"></video>
+            </div>
+            <div class="media-caption">
+              <span>Autonomous walk, alignment, and box climb in CPU MuJoCo</span>
+              <span class="caption-status-pass">14.42 s · 0 falls</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Presenter control bar -->
+  <footer class="control-bar">
+    <div class="control-group">
+      <button class="ctrl-btn" id="prevBtn" type="button" title="Previous slide (Left arrow)">Prev</button>
+      <span class="slide-counter" id="slideCounter">1 / 8</span>
+      <button class="ctrl-btn" id="nextBtn" type="button" title="Next slide (Right arrow or Space)">Next</button>
+    </div>
+
+    <div class="shortcut-hint">
+      <span><kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd> Navigate</span>
+      <span><kbd>P</kbd> Video</span>
+      <span><kbd>O</kbd> Overview</span>
+      <span><kbd>F</kbd> Fullscreen</span>
+    </div>
+
+    <div class="control-group">
+      <button class="ctrl-btn" id="overviewBtn" type="button" title="Slide overview (O)">Overview</button>
+      <button class="ctrl-btn" id="fullscreenBtn" type="button" title="Toggle fullscreen (F)">Fullscreen</button>
+    </div>
+  </footer>
+
+  <!-- Slide overview grid modal -->
+  <div class="overlay-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="Slide overview">
+    <div class="overlay-header">
+      <h2>Slide overview</h2>
+      <button class="ctrl-btn" id="closeOverviewBtn" type="button">Close (<kbd>Esc</kbd>)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <!-- Plot zoom lightbox -->
+  <div class="lightbox-modal" id="lightboxModal" role="dialog" aria-modal="true" aria-label="Zoomed plot">
+    <img id="lightboxImg" src="" alt="Zoomed chart">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
